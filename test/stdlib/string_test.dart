@@ -1,9 +1,8 @@
 import 'package:lua_dardo/lua.dart';
 import 'package:test/test.dart';
 
-
-bool testString(){
-  try{
+bool testString() {
+  try {
     LuaState state = LuaState.newState();
     state.openLibs();
     state.loadString(r'''
@@ -34,7 +33,7 @@ print(string.find("8Abca23", "Ab"))
 print(string.match("abc123ABC456", "ABC"))
 ''');
     state.pCall(0, 0, 1);
-  }catch(e,s){
+  } catch (e, s) {
     print('$e\n$s');
     return false;
   }

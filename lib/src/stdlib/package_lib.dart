@@ -1,16 +1,14 @@
 import 'dart:io';
 
-import '../vm/instructions.dart';
-
 import '../api/lua_state.dart';
 import '../api/lua_type.dart';
+import '../vm/instructions.dart';
 
 // key, in the registry, for table of loaded modules
 const lua_loaded_table = "_LOADED";
 
 // key, in the registry, for table of preloaded loaders
 const lua_preload_table = "_PRELOAD";
-
 
 const lua_path_sep = ";";
 const lua_path_mark = "?";

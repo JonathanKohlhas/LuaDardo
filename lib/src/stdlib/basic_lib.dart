@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
 
 import '../api/lua_state.dart';
@@ -61,12 +60,13 @@ class BasicLib {
         return ls.error2("'tostring' must return a string to 'print'");
       }
       if (i > 1) {
-        stdout.write("\t");
+        // stdout.write("\t");
       }
-      stdout.write(s);
+      // stdout.write(s);
+      print(s);
       ls.pop(1); /* pop result */
     }
-    stdout.write('\n');
+    // stdout.write('\n');
     return 0;
   }
 
@@ -179,7 +179,8 @@ class BasicLib {
     if (chunk != null) {
       /* loading a string? */
       var chunkName = ls.optString(2, chunk);
-      ThreadStatus status = ls.load(utf8.encode(chunk) as Uint8List, chunkName!, mode);
+      ThreadStatus status =
+          ls.load(utf8.encode(chunk) as Uint8List, chunkName!, mode);
       return loadAux(ls, status, env);
     } else {
       /* loading from a reader function */

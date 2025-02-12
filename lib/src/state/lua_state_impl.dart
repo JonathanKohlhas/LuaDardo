@@ -1,33 +1,28 @@
 import 'dart:convert';
-import 'dart:typed_data';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:lua_dardo/src/state/lua_userdata.dart';
-import 'package:lua_dardo/src/stdlib/os_lib.dart';
-
-import '../stdlib/math_lib.dart';
-
-import '../stdlib/package_lib.dart';
-import '../stdlib/string_lib.dart';
-import '../stdlib/table_lib.dart';
 import 'package:sprintf/sprintf.dart';
 
-import '../number/lua_number.dart';
-
-import '../stdlib/basic_lib.dart';
 import '../api/lua_state.dart';
 import '../api/lua_type.dart';
 import '../api/lua_vm.dart';
 import '../binchunk/binary_chunk.dart';
 import '../compiler/compiler.dart';
+import '../number/lua_number.dart';
+import '../stdlib/basic_lib.dart';
+import '../stdlib/math_lib.dart';
+import '../stdlib/string_lib.dart';
+import '../stdlib/table_lib.dart';
 import '../vm/instruction.dart';
 import '../vm/opcodes.dart';
 import 'arithmetic.dart';
+import 'closure.dart';
 import 'comparison.dart';
 import 'lua_stack.dart';
 import 'lua_table.dart';
 import 'lua_value.dart';
-import 'closure.dart';
 import 'upvalue_holder.dart';
 
 class LuaStateImpl implements LuaState, LuaVM {
@@ -1024,11 +1019,11 @@ class LuaStateImpl implements LuaState, LuaVM {
   void openLibs() {
     Map<String, DartFunction> libs = <String, DartFunction>{
       "_G": BasicLib.openBaseLib,
-      "package": PackageLib.openPackageLib,
+      // "package": PackageLib.openPackageLib,
       "table": TableLib.openTableLib,
       "string": StringLib.openStringLib,
       "math": MathLib.openMathLib,
-      "os": OSLib.openOSLib
+      // "os": OSLib.openOSLib
     };
 
     libs.forEach((name, fun) {

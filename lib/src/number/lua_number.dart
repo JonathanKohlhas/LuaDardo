@@ -1,5 +1,4 @@
 class LuaNumber {
-
   static bool isInteger(double f) {
     return f == f.toInt();
   }
@@ -21,5 +20,4 @@ class LuaNumber {
       return null;
     }
   }
-
 }
