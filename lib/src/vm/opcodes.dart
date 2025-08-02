@@ -3,11 +3,24 @@ import 'instructions.dart';
 
 typedef OpAction = void Function(int i, LuaVM vm);
 
+/*
+   31       22       13       5    0
+     +-------+^------+-^-----+-^-----
+iABC |b=9bits |c=9bits |a=8bits|op=6|
+     +-------+^------+-^-----+-^-----
+iABx |    bx=18bits    |a=8bits|op=6|
+     +-------+^------+-^-----+-^-----
+iAsBx|   sbx=18bits    |a=8bits|op=6|
+     +-------+^------+-^-----+-^-----
+iAx  |    ax=26bits            |op=6|
+     +-------+^------+-^-----+-^-----
+   31      23      15       7      0
+  */
 enum OpMode {
-  iABC, // [  B:9  ][  C:9  ][ A:8  ][OP:6]
-  iABx, // [      Bx:18     ][ A:8  ][OP:6]
-  iAsBx, // [     sBx:18     ][ A:8  ][OP:6]
-  iAx, // [           Ax:26        ][OP:6]
+  iABC,
+  iABx,
+  iAsBx,
+  iAx,
 }
 
 enum OpArgMask {
@@ -76,8 +89,8 @@ class OpCode {
   final String name;
   final OpAction? action;
 
-  const OpCode(this.testFlag, this.setAFlag, this.argBMode, this.argCMode,
-      this.opMode, this.name, this.action);
+  const OpCode(this.testFlag, this.setAFlag, this.argBMode, this.argCMode, this.opMode, this.name,
+      this.action);
 }
 
 /// Instruction List
@@ -161,28 +174,14 @@ const opCodes = const <OpCode>[
       Instructions.tailCall), // return R(A)(R(A+1), ... ,R(A+B-1))
   OpCode(0, 0, OpArgMask.OpArgU, OpArgMask.OpArgN, OpMode.iABC, "RETURN",
       Instructions.return_), // return R(A), ... ,R(A+B-2)
-  OpCode(
-      0,
-      1,
-      OpArgMask.OpArgR,
-      OpArgMask.OpArgN,
-      OpMode.iAsBx,
-      "FORLOOP",
-      Instructions
-          .forLoop), // R(A)+=R(A+2); if R(A) <?= R(A+1) then ( pc+=sBx; R(A+3)=R(A) )
+  OpCode(0, 1, OpArgMask.OpArgR, OpArgMask.OpArgN, OpMode.iAsBx, "FORLOOP",
+      Instructions.forLoop), // R(A)+=R(A+2); if R(A) <?= R(A+1) then ( pc+=sBx; R(A+3)=R(A) )
   OpCode(0, 1, OpArgMask.OpArgR, OpArgMask.OpArgN, OpMode.iAsBx, "FORPREP",
       Instructions.forPrep), // R(A)-=R(A+2); pc+=sBx
   OpCode(0, 0, OpArgMask.OpArgN, OpArgMask.OpArgU, OpMode.iABC, "TFORCALL",
       Instructions.tForCall), // R(A+3), ... ,R(A+2+C) := R(A)(R(A+1), R(A+2));
-  OpCode(
-      0,
-      1,
-      OpArgMask.OpArgR,
-      OpArgMask.OpArgN,
-      OpMode.iAsBx,
-      "TFORLOOP",
-      Instructions
-          .tForLoop), // if R(A+1) ~= nil then ( R(A)=R(A+1); pc += sBx )
+  OpCode(0, 1, OpArgMask.OpArgR, OpArgMask.OpArgN, OpMode.iAsBx, "TFORLOOP",
+      Instructions.tForLoop), // if R(A+1) ~= nil then ( R(A)=R(A+1); pc += sBx )
   OpCode(0, 0, OpArgMask.OpArgU, OpArgMask.OpArgU, OpMode.iABC, "SETLIST",
       Instructions.setList), // R(A)[(C-1)*FPF+i] := R(A+i), 1 <= i <= B
   OpCode(0, 1, OpArgMask.OpArgU, OpArgMask.OpArgN, OpMode.iABx, "CLOSURE",

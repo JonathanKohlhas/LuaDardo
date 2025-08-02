@@ -170,6 +170,73 @@ class Prototype {
       upvalueNames[i] = BinaryChunk.getLuaString(data);
     }
   }
+
+  void toBytes(ByteDataWriter data, String? parentSource) {
+    // data.writeLuaString(source);
+    BinaryChunk.writeLuaString(data, source ?? parentSource ?? "");
+    data.writeUint32(lineDefined!);
+    data.writeUint32(lastLineDefined!);
+    data.writeUint8(numParams!);
+    data.writeUint8(isVararg!);
+    data.writeUint8(maxStackSize);
+
+    data.writeUint32(code.length);
+    for (var i = 0; i < code.length; i++) {
+      data.writeUint32(code[i]);
+    }
+
+    data.writeUint32(constants.length);
+    for (var i = 0; i < constants.length; i++) {
+      var constant = constants[i];
+      if (constant == null) {
+        data.writeUint8(tag_nil);
+      } else if (constant is bool) {
+        data.writeUint8(tag_boolean);
+        data.writeUint8(constant ? 1 : 0);
+      } else if (constant is int) {
+        data.writeUint8(tag_integer);
+        data.writeUint64(constant);
+      } else if (constant is double) {
+        data.writeUint8(tag_number);
+        data.writeFloat64(constant);
+      } else if (constant is String) {
+        var str = constant;
+        if (str.length < 0xFF) {
+          data.writeUint8(tag_short_str);
+        } else {
+          data.writeUint8(tag_long_str);
+        }
+        BinaryChunk.writeLuaString(data, str);
+      } else {
+        throw Exception("constant type error!");
+      }
+    }
+
+    data.writeUint32(upvalues.length);
+    for (var i = 0; i < upvalues.length; i++) {
+      upvalues[i]!.toBytes(data);
+    }
+
+    data.writeUint32(protos.length);
+    for (var i = 0; i < protos.length; i++) {
+      protos[i]!.toBytes(data, source);
+    }
+
+    data.writeUint32(lineInfo.length);
+    for (var i = 0; i < lineInfo.length; i++) {
+      data.writeUint32(lineInfo[i]);
+    }
+
+    data.writeUint32(locVars.length);
+    for (var i = 0; i < locVars.length; i++) {
+      locVars[i]!.toBytes(data);
+    }
+
+    data.writeUint32(upvalueNames.length);
+    for (var i = 0; i < upvalueNames.length; i++) {
+      BinaryChunk.writeLuaString(data, upvalueNames[i] ?? "");
+    }
+  }
 }
 
 class Upvalue {
@@ -181,6 +248,11 @@ class Upvalue {
   Upvalue.from(ByteDataReader blob) {
     instack = blob.readUint8();
     idx = blob.readUint8();
+  }
+
+  void toBytes(ByteDataWriter blob) {
+    blob.writeUint8(instack!);
+    blob.writeUint8(idx!);
   }
 }
 
@@ -194,6 +266,12 @@ class LocVar {
     varName = BinaryChunk.getLuaString(blob);
     startPC = blob.readUint32();
     endPC = blob.readUint32();
+  }
+
+  void toBytes(ByteDataWriter blob) {
+    BinaryChunk.writeLuaString(blob, varName!);
+    blob.writeUint32(startPC!);
+    blob.writeUint32(endPC!);
   }
 }
 
@@ -261,6 +339,28 @@ class BinaryChunk {
     }
   }
 
+  static Uint8List dump(Prototype proto) {
+    var byteWriter = ByteDataWriter(endian: Endian.little);
+    _writeHeader(byteWriter);
+    byteWriter.writeUint8(0);
+    proto.toBytes(byteWriter, "");
+    return byteWriter.toBytes();
+  }
+
+  static void _writeHeader(ByteDataWriter blob) {
+    blob.write(luaSignature);
+    blob.writeUint8(luacVersion);
+    blob.writeUint8(luacFormat);
+    blob.write(luacData);
+    blob.writeUint8(cintSize);
+    blob.writeUint8(csizetSize);
+    blob.writeUint8(instructionSize);
+    blob.writeUint8(luaIntegerSize);
+    blob.writeUint8(luaNumberSize);
+    blob.writeUint64(luacInt);
+    blob.writeFloat64(luacNum);
+  }
+
   static String getLuaString(ByteDataReader blob) {
     int size = blob.readUint8();
     if (size == 0) {
@@ -272,6 +372,24 @@ class BinaryChunk {
 
     var strBytes = blob.read(size - 1);
     return utf8.decode(strBytes);
+  }
+
+  static void writeLuaString(ByteDataWriter blob, String str) {
+    if (str.isEmpty) {
+      blob.writeUint8(0);
+      return;
+    }
+
+    var bytes = utf8.encode(str);
+    var size = bytes.length + 1;
+    if (size < 0xFF) {
+      blob.writeUint8(size);
+    } else {
+      blob.writeUint8(0xFF);
+      blob.writeUint64(size);
+    }
+
+    blob.write(bytes);
   }
 
   static bool isBinaryChunk(Uint8List data) {

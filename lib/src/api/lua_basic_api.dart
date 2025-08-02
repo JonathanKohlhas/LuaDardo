@@ -1,7 +1,6 @@
 import 'dart:typed_data';
 
 import '../state/lua_userdata.dart';
-
 import 'lua_type.dart';
 
 abstract class LuaBasicAPI {
@@ -143,6 +142,8 @@ abstract class LuaBasicAPI {
 
 /* 'load' and 'call' functions (load and run Lua code) */
   ThreadStatus load(Uint8List chunk, String chunkName, String? mode);
+
+  Uint8List dump(int idx);
 
   void call(int nArgs, int nResults);
 

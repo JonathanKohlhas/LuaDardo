@@ -46,6 +46,9 @@ class LuaStateImpl implements LuaState, LuaVM {
 
   void _popLuaStack() {
     LuaStack top = this._stack!;
+    top.openuvs?.forEach((_, uv) {
+      uv?.migrate();
+    });
     this._stack = top.prev;
     top.prev = null;
   }
@@ -297,9 +300,7 @@ class LuaStateImpl implements LuaState, LuaVM {
 
   @override
   LuaType type(int idx) {
-    return _stack!.isValid(idx)
-        ? LuaValue.typeOf(_stack!.get(idx))
-        : LuaType.luaNone;
+    return _stack!.isValid(idx) ? LuaValue.typeOf(_stack!.get(idx)) : LuaType.luaNone;
   }
 
   @override
@@ -341,8 +342,7 @@ class LuaStateImpl implements LuaState, LuaVM {
   @override
   void arith(ArithOp op) {
     Object? b = _stack!.pop();
-    Object? a =
-        op != ArithOp.luaOpUnm && op != ArithOp.luaOpBnot ? _stack!.pop() : b;
+    Object? a = op != ArithOp.luaOpUnm && op != ArithOp.luaOpBnot ? _stack!.pop() : b;
     Object? result = Arithmetic.arith(a, b, op, this);
     if (result != null) {
       _stack!.push(result);
@@ -642,6 +642,14 @@ class LuaStateImpl implements LuaState, LuaVM {
     return ThreadStatus.luaOk;
   }
 
+  Uint8List dump(int idx) {
+    Object? val = _stack!.get(idx);
+    if (val is Closure) {
+      return BinaryChunk.dump(val.proto!);
+    }
+    throw Exception("not function!");
+  }
+
   @override
   bool isDartFunction(int idx) {
     Object? val = _stack!.get(idx);
@@ -925,8 +933,7 @@ class LuaStateImpl implements LuaState, LuaVM {
 
   @override
   bool doString(String str) {
-    return loadString(str) == ThreadStatus.luaOk &&
-        pCall(0, luaMultret, 0) == ThreadStatus.luaOk;
+    return loadString(str) == ThreadStatus.luaOk && pCall(0, luaMultret, 0) == ThreadStatus.luaOk;
   }
 
   @override
@@ -1143,8 +1150,7 @@ class LuaStateImpl implements LuaState, LuaVM {
         default:
           LuaType tt = getMetafield(idx, "__name");
           /* try name */
-          String? kind =
-              tt == LuaType.luaString ? checkString(-1) : typeName2(idx);
+          String? kind = tt == LuaType.luaString ? checkString(-1) : typeName2(idx);
           pushString("$kind: ${toPointer(idx).hashCode}");
           if (tt != LuaType.luaNil) {
             remove(-2); /* remove '__name' */
@@ -1270,8 +1276,7 @@ class LuaStateImpl implements LuaState, LuaVM {
 
   @override
   void loadVararg(int n) {
-    List<Object?>? varargs =
-        _stack!.varargs != null ? _stack!.varargs : const <Object>[];
+    List<Object?>? varargs = _stack!.varargs != null ? _stack!.varargs : const <Object>[];
     if (n < 0) {
       n = varargs!.length;
     }
